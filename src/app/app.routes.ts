@@ -5,10 +5,14 @@ import { DataPageComponent } from './pages/data-page.component';
 import { SchedulesComponent } from './pages/schedules.component';
 import { DocumentsComponent } from './pages/documents.component';
 import { ConversationsComponent } from './pages/conversations.component';
-import { authGuard } from './core/auth.guard';
+import { RegisterComponent } from './pages/register.component';
+import { PortalComponent } from './pages/portal.component';
+import { authGuard, loggedInGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
+  { path: 'register', component: RegisterComponent },
+  { path: 'portal', component: PortalComponent, canActivate: [loggedInGuard] },
   { path: '', component: DashboardComponent, canActivate: [authGuard] },
   { path: 'schedules', component: SchedulesComponent, canActivate: [authGuard] },
   { path: 'doctors', component: DataPageComponent, data: { title: 'پزشکان', endpoint: '/doctors', kind: 'doctor' }, canActivate: [authGuard] },

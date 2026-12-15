@@ -3,7 +3,7 @@ import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIf } from '@angular/common';
 import { AuthService } from './core/auth.service';
 @Component({selector:'app-root',standalone:true,imports:[RouterOutlet,RouterLink,RouterLinkActive,NgIf],
-template:`<div class="shell" *ngIf="auth.isLoggedIn(); else publicView">
+template:`<div class="shell" *ngIf="auth.isLoggedIn() && auth.isStaff(); else publicView">
 <aside class="sidebar"><div class="brand">✦ منشی هوشمند</div><a routerLink="/">داشبورد</a>
 <a routerLink="/appointments">نوبت‌ها</a><a routerLink="/schedules">برنامه کاری</a><a routerLink="/patients">مراجعان</a><a routerLink="/documents">اسناد</a>
 <a routerLink="/doctors">پزشکان</a><a routerLink="/services">خدمات</a>
