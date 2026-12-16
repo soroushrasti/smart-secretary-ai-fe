@@ -28,7 +28,7 @@ export class AuthService {
     return this.http.post<RegisterResult>(`${API_URL}/auth/register/${kind}`,body).pipe(tap(r=>this.store(r.access_token,r.role)));
   }
   clinics(){return this.http.get<{name:string;slug:string}[]>(`${API_URL}/auth/clinics`);}
-  homeFor(role:Role|null){return role==='admin'||role==='secretary'?'/':'/portal';}
+  homeFor(role:Role|null){return role==='admin'||role==='secretary'?'/dashboard':'/portal';}
   isStaff(){const r=this.role();return r==='admin'||r==='secretary';}
   logout(){localStorage.removeItem('ssa_token');localStorage.removeItem('ssa_role');this.token.set(null);this.role.set(null);this.router.navigate(['/login']);}
   isLoggedIn(){return !!this.token();}
