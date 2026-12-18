@@ -1,0 +1,20 @@
+.shared-button {
+  background-color: #E8B8C8;
+  color: #45566D;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 22px;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.shared-button:hover:not(:disabled) {
+  background-color: #C985A0;
+}
+
+.shared-button:disabled {
+  background-color: #a0a0a0;
+  cursor: not-allowed;
+}
