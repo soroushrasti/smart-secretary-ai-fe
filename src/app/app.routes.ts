@@ -7,13 +7,15 @@ import { DocumentsComponent } from './pages/documents.component';
 import { ConversationsComponent } from './pages/conversations.component';
 import { RegisterComponent } from './pages/register.component';
 import { PortalComponent } from './pages/portal.component';
+import { ChatComponent } from './pages/chat.component';
 import { authGuard, loggedInGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
   { path: 'portal', component: PortalComponent, canActivate: [loggedInGuard] },
-  { path: '', component: DashboardComponent, canActivate: [authGuard] },
+  { path: '', component: ChatComponent },
+  { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
   { path: 'schedules', component: SchedulesComponent, canActivate: [authGuard] },
   { path: 'doctors', component: DataPageComponent, data: { title: 'پزشکان', endpoint: '/doctors', kind: 'doctor' }, canActivate: [authGuard] },
   { path: 'services', component: DataPageComponent, data: { title: 'خدمات', endpoint: '/services', kind: 'service' }, canActivate: [authGuard] },
