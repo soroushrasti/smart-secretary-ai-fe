@@ -1,0 +1,13 @@
+
+<div class="input-group">
+  <label *ngIf="label">{{ label }}</label>
+
+  <input
+    [type]="type"
+    [name]="name"
+    [placeholder]="placeholder"
+    [ngModel]="value"
+    (ngModelChange)="valueChange.emit($event)"
+    [required]="required"
+  />
+</div>

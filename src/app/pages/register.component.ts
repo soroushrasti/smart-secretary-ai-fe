@@ -22,7 +22,79 @@ type Kind='patient'|'doctor'|'clinic';
 <p class="error" *ngIf="error">{{error}}</p>
 <button [disabled]="loading">{{loading?'در حال ثبت...':'ثبت‌نام'}}</button>
 <a routerLink="/login">حساب دارید؟ ورود</a></form></div>`,
-styles:[`.wrap{min-height:100vh;display:grid;place-items:center;background:#eff6ff;padding:16px}.panel{width:min(440px,92vw);background:white;padding:28px;border-radius:18px;box-shadow:0 10px 40px #0f172a18;display:grid;gap:10px}input,select{padding:12px;border:1px solid #cbd5e1;border-radius:8px}button{padding:13px;background:#1d4ed8;color:white;border:0;border-radius:8px;cursor:pointer}.tabs{display:flex;gap:6px}.tabs button{flex:1;background:#e2e8f0;color:#0f172a}.tabs button.on{background:#1d4ed8;color:white}.error{color:#b91c1c}.hint{color:#64748b;font-size:13px}`]})
+styles:[`
+.wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #F8E8EE;
+  padding: 16px;
+}
+
+.panel {
+  width: min(440px, 92vw);
+  background: white;
+  padding: 28px;
+  border-radius: 18px;
+  box-shadow: 0 10px 40px rgba(175, 203, 232, 0.25);
+  display: grid;
+  gap: 10px;
+}
+
+input, select {
+  padding: 12px;
+  border: 1px solid #F8E8EE;
+  border-radius: 8px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: #AFCBE8;
+}
+
+button {
+  padding: 13px;
+  background: #E8B8C8;
+  color: #45566D;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #C985A0;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.tabs button {
+  flex: 1;
+  background: #EAF2FA;
+  color: #45566D;
+}
+
+.tabs button.on {
+  background: #E8B8C8;
+  color: #45566D;
+}
+
+.error {
+  color: #b91c1c;
+}
+
+.hint {
+  color: #64748b;
+  font-size: 13px;
+}
+`]})
 export class RegisterComponent implements OnInit{
  kind:Kind='patient';clinics:{name:string;slug:string}[]=[];error='';loading=false;
  f:any={tenant_slug:'',clinic_name:'',full_name:'',email:'',password:'',phone:'',specialty:''};

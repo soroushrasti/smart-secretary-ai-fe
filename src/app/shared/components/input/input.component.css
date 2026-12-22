@@ -1,0 +1,33 @@
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+
+.input-group label {
+  font-size: 14px;
+  color: #45566D;
+  font-weight: 500;
+}
+
+.input-group input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid #F8E8EE;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-group input:focus {
+  border-color: #AFCBE8;
+  box-shadow: 0 0 0 3px rgba(175, 203, 232, 0.2);
+}
+
+.input-group input::placeholder {
+  color: #94a3b8;
+}
