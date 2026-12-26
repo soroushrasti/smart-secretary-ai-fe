@@ -1,5 +1,7 @@
 ﻿import { Routes } from '@angular/router';
 import { LoginComponent } from './pages/login.component';
+import { ForgotPasswordComponent } from './pages/forgot-password.component';
+import { ResetPasswordComponent } from './pages/reset-password.component';
 import { DashboardComponent } from './pages/dashboard.component';
 import { DataPageComponent } from './pages/data-page.component';
 import { PatientProfileComponent } from './pages/patient-profile.component';
@@ -14,6 +16,8 @@ import { authGuard, loggedInGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
+  { path: 'forgot-password', component: ForgotPasswordComponent },
+  { path: 'reset-password', component: ResetPasswordComponent },
   { path: 'register', component: RegisterComponent },
   { path: 'portal', component: PortalComponent, canActivate: [loggedInGuard] },
   { path: '', component: ChatComponent },

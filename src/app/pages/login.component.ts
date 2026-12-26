@@ -7,7 +7,7 @@ import { AuthService } from '../core/auth.service';
 <div class="login-wrap"><a class="reg-icon" routerLink="/register" title="ثبت‌نام" aria-label="ثبت‌نام">&#128100;&#43; ثبت‌نام</a><form class="panel" (ngSubmit)="submit()"><h1>{{title}}</h1>
 <label>شناسه کلینیک</label><input name="tenant_slug" [(ngModel)]="tenantSlug" placeholder="مثلاً demo-clinic" required>
 <label>ایمیل</label><input name="email" type="email" [(ngModel)]="email" required>
-<label>رمز عبور</label><input name="password" type="password" [(ngModel)]="password" required>
+<label>رمز عبور</label><input name="password" type="password" [(ngModel)]="password" required><a [routerLink]="['/forgot-password']" [queryParams]="{tenant_slug: tenantSlug}">فراموشی رمز عبور؟</a>
 <p class="error" *ngIf="error">{{error}}</p><button [disabled]="loading">{{loading?'در حال ورود...':'ورود'}}</button>
 <a routerLink="/register">حساب ندارید؟ ثبت‌نام</a></form></div>`,styles:[`.login-wrap {
   min-height: 100vh;
@@ -74,6 +74,7 @@ export class LoginComponent{
  tenantSlug='demo-clinic';email='';password='';error='';loading=false;
  title='ورود به پنل مدیریت';
  constructor(private auth:AuthService,private router:Router,private route:ActivatedRoute){
+  this.tenantSlug = this.route.snapshot.queryParamMap.get('tenant_slug') || 'demo-clinic';
   const role=this.route.snapshot.queryParamMap.get('role');
   this.title=role==='patient'?'ورود به پنل بیمار':role==='doctor'?'ورود به پنل پزشک':'ورود به پنل مدیریت';
  }
