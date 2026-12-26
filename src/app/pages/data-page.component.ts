@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+﻿import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NgFor, NgIf, NgSwitch, NgSwitchCase, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
@@ -80,20 +80,11 @@ import { ModalComponent } from '../shared/components/modal/modal.component';
     تأیید پزشک
   </button>
 </td><td *ngIf="kind==='patient'">
-  <button
-    type="button"
-    class="edit-btn"
-    (click)="startEditPatient(item)">
-    ویرایش
-  </button>
+  <button type="button" class="edit-btn" (click)="startEditPatient(item)">ویرایش</button>
+  <button type="button" class="secondary" (click)="openPatientProfile(item)">مشاهده پروفایل</button>
 </td>
 <td *ngIf="kind==='service'">
-  <button
-    type="button"
-    class="edit-btn"
-    (click)="startEditService(item)">
-    ویرایش
-  </button>
+  <button type="button" class="edit-btn" (click)="startEditService(item)">ویرایش</button>
 </td><td *ngIf="kind==='conversation'"><button class="secondary" (click)="handoff(item.id)" *ngIf="!item.assigned_to_human">ارجاع به اپراتور</button></td></tr></tbody></table></div></div>
 <app-alert
   *ngIf="error"
@@ -141,7 +132,13 @@ import { ModalComponent } from '../shared/components/modal/modal.component';
       [(ngModel)]="patientEditForm.email"
       placeholder="ایمیل">
 
-    <button type="submit" class="edit-btn">
+    
+    <textarea
+      name="editNotes"
+      [(ngModel)]="patientEditForm.notes"
+      placeholder="یادداشت‌های مراجعه‌کننده"
+      rows="4">
+    </textarea><button type="submit" class="edit-btn">
       ذخیره تغییرات
     </button>
 
@@ -335,7 +332,8 @@ editingPatient: any = null;
 patientEditForm: any = {
   full_name: '',
   phone: '',
-  email: ''
+  email: '',
+  notes: ''
 };
 patientEditOpen = false;
 editingDoctor: any = null;
@@ -367,7 +365,7 @@ serviceEditOpen = false;
       .some(value => String(value ?? '').toLowerCase().includes(q))
   );
 }
- constructor(private route:ActivatedRoute,private api:ApiService){}
+ constructor(private route:ActivatedRoute,private api:ApiService,private router:Router){}
  ngOnInit(){const d=this.route.snapshot.data;this.title=d['title'];this.endpoint=d['endpoint'];this.kind=d['kind'];this.columns=({doctor:['full_name','specialty','is_active'],service:['name','duration_minutes','price'],patient:['full_name','phone','email'],appointment:['start_at','end_at','status','notes'],conversation:['channel','status','assigned_to_human'],hours:['doctor_id','weekday','start_time','end_time','slot_minutes'],integrations:['provider','is_active'],tasks:['title','status','priority','description'],audit:['action','entity_type','entity_id','created_at'],notifications:['channel','recipient','status','error']} as any)[this.kind]||[];this.form={duration_minutes:30,price:0,slot_minutes:30,weekday:0,is_active:false};this.load();}
  load(){this.api.get<any[]>(this.endpoint).subscribe({next:x=>this.items=x,error:()=>this.error='بارگذاری اطلاعات ناموفق بود.'});}
  create(){this.error='';const payload={...this.form};if(this.kind==='appointment'&&payload.start_at)payload.start_at=new Date(payload.start_at).toISOString();this.api.post(this.endpoint,payload).subscribe({next:()=>{this.form={duration_minutes:30,price:0,slot_minutes:30,weekday:0,is_active:false};this.load();},error:e=>this.error=e.error?.detail||'ثبت اطلاعات ناموفق بود.'
@@ -408,13 +406,17 @@ saveReschedule() {
 approve(id:string){this.api.post(`/doctors/${id}/approve`,{}).subscribe({next:()=>this.load(),error:e=>this.error=e.error?.detail||'تأیید ناموفق بود.'});}
  handoff(id:string){this.api.post(`/conversations/${id}/handoff`,{}).subscribe(()=>this.load());}
  format(v:any){if(typeof v==='boolean')return v?'بله':'خیر';return v??'—';}
+ openPatientProfile(item: any) {
+  this.router.navigate(['/patients', item.id]);
+ }
  startEditPatient(item: any) {
   this.editingPatient = item;
 
   this.patientEditForm = {
     full_name: item.full_name || '',
     phone: item.phone || '',
-    email: item.email || ''
+    email: item.email || '',
+    notes: item.notes || ''
   };
 
   this.patientEditOpen = true;
@@ -511,3 +513,12 @@ cancelServiceEdit() {
   this.editingService = null;
 }
 }
+
+
+
+
+
+
+
+
+

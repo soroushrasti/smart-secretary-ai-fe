@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit } from '@angular/core';
 import { NgIf, NgFor } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -21,7 +21,7 @@ type Kind='patient'|'doctor'|'clinic';
 <p class="hint" *ngIf="kind==='doctor'">حساب پزشک پس از تأیید کلینیک برای نوبت‌دهی فعال می‌شود.</p>
 <p class="error" *ngIf="error">{{error}}</p>
 <button [disabled]="loading">{{loading?'در حال ثبت...':'ثبت‌نام'}}</button>
-<a routerLink="/login">حساب دارید؟ ورود</a></form></div>`,
+<a [routerLink]="['/login']" [queryParams]="{role: kind}">حساب دارید؟ ورود</a></form></div>`,
 styles:[`
 .wrap {
   min-height: 100vh;
@@ -109,3 +109,4 @@ export class RegisterComponent implements OnInit{
     const d=e.error?.detail;this.error=typeof d==='string'?d:(Array.isArray(d)?'اطلاعات واردشده معتبر نیست.':'ثبت‌نام ناموفق بود.');this.loading=false;}});
  }
 }
+
