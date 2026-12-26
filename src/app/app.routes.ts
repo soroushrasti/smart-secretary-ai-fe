@@ -1,7 +1,9 @@
-import { Routes } from '@angular/router';
+﻿import { Routes } from '@angular/router';
 import { LoginComponent } from './pages/login.component';
 import { DashboardComponent } from './pages/dashboard.component';
 import { DataPageComponent } from './pages/data-page.component';
+import { PatientProfileComponent } from './pages/patient-profile.component';
+import { AppointmentCalendarComponent } from './pages/appointment-calendar.component';
 import { SchedulesComponent } from './pages/schedules.component';
 import { DocumentsComponent } from './pages/documents.component';
 import { ConversationsComponent } from './pages/conversations.component';
@@ -19,8 +21,9 @@ export const routes: Routes = [
   { path: 'schedules', component: SchedulesComponent, canActivate: [authGuard] },
   { path: 'doctors', component: DataPageComponent, data: { title: 'پزشکان', endpoint: '/doctors', kind: 'doctor' }, canActivate: [authGuard] },
   { path: 'services', component: DataPageComponent, data: { title: 'خدمات', endpoint: '/services', kind: 'service' }, canActivate: [authGuard] },
+  { path: 'patients/:id', component: PatientProfileComponent, canActivate: [authGuard] },
   { path: 'patients', component: DataPageComponent, data: { title: 'مراجعان', endpoint: '/patients', kind: 'patient' }, canActivate: [authGuard] },
-  { path: 'appointments', component: DataPageComponent, data: { title: 'نوبت‌ها', endpoint: '/appointments', kind: 'appointment' }, canActivate: [authGuard] },
+  { path: 'appointments', component: AppointmentCalendarComponent, canActivate: [authGuard] },
   { path: 'conversations', component: ConversationsComponent, canActivate: [authGuard] },
   { path: 'documents', component: DocumentsComponent, canActivate: [authGuard] },
   { path: 'integrations', component: DataPageComponent, data: { title: 'اتصالات', endpoint: '/admin/integrations', kind: 'integrations' }, canActivate: [authGuard] },
@@ -29,3 +32,5 @@ export const routes: Routes = [
   { path: 'notifications', component: DataPageComponent, data: { title: 'اعلان‌ها', endpoint: '/notifications', kind: 'notifications' }, canActivate: [authGuard] },
   { path: '**', redirectTo: '' }
 ];
+
+

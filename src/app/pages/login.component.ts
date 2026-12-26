@@ -1,10 +1,10 @@
-import { Component } from '@angular/core';
+﻿import { Component } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 @Component({standalone:true,imports:[FormsModule,NgIf,RouterLink],template:`
-<div class="login-wrap"><a class="reg-icon" routerLink="/register" title="ثبت‌نام" aria-label="ثبت‌نام">&#128100;&#43; ثبت‌نام</a><form class="panel" (ngSubmit)="submit()"><h1>ورود به پنل مدیریت</h1>
+<div class="login-wrap"><a class="reg-icon" routerLink="/register" title="ثبت‌نام" aria-label="ثبت‌نام">&#128100;&#43; ثبت‌نام</a><form class="panel" (ngSubmit)="submit()"><h1>{{title}}</h1>
 <label>شناسه کلینیک</label><input name="tenant_slug" [(ngModel)]="tenantSlug" placeholder="مثلاً demo-clinic" required>
 <label>ایمیل</label><input name="email" type="email" [(ngModel)]="email" required>
 <label>رمز عبور</label><input name="password" type="password" [(ngModel)]="password" required>
@@ -72,6 +72,12 @@ button:disabled {
 }`]})
 export class LoginComponent{
  tenantSlug='demo-clinic';email='';password='';error='';loading=false;
- constructor(private auth:AuthService,private router:Router){}
+ title='ورود به پنل مدیریت';
+ constructor(private auth:AuthService,private router:Router,private route:ActivatedRoute){
+  const role=this.route.snapshot.queryParamMap.get('role');
+  this.title=role==='patient'?'ورود به پنل بیمار':role==='doctor'?'ورود به پنل پزشک':'ورود به پنل مدیریت';
+ }
  submit(){this.loading=true;this.error='';this.auth.login(this.email,this.password,this.tenantSlug).subscribe({next:role=>this.router.navigate([this.auth.homeFor(role)]),error:()=>{this.error='ایمیل یا رمز عبور صحیح نیست یا سرور در دسترس نیست.';this.loading=false;}});}
 }
+
+
