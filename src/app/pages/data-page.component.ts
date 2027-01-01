@@ -39,7 +39,76 @@ import { ModalComponent } from '../shared/components/modal/modal.component';
 </ng-container>
 <app-button text="ثبت" type="submit"></app-button>
 </form></div>
+<div *ngIf="kind === 'tasks'" class="task-stats">
+  <div class="stat-card">
+    <span>همه وظایف</span>
+    <strong>{{taskStats.all}}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>در انتظار</span>
+    <strong>{{taskStats.pending}}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>در حال انجام</span>
+    <strong>{{taskStats.inProgress}}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>تکمیل‌شده</span>
+    <strong>{{taskStats.completed}}</strong>
+  </div>
+</div>
+<div *ngIf="kind === 'doctor'" class="approval-panel">
+  <div class="approval-header">
+    <div>
+      <h2>درخواست‌های تأیید پزشکان</h2>
+      <p>پزشکانی که هنوز توسط مدیریت کلینیک تأیید نشده‌اند.</p>
+    </div>
+
+    <div class="approval-count">
+      {{pendingDoctors.length}}
+      <span>در انتظار تأیید</span>
+    </div>
+  </div>
+
+  <div *ngIf="pendingDoctors.length === 0" class="empty-approvals">
+    در حال حاضر درخواست تأییدنشده‌ای وجود ندارد.
+  </div>
+
+  <div *ngFor="let doctor of pendingDoctors" class="approval-card">
+    <div>
+      <strong>{{doctor.full_name}}</strong>
+      <span>{{doctor.specialty || 'تخصص ثبت نشده'}}</span>
+    </div>
+
+    <button
+      type="button"
+      class="secondary"
+      (click)="approve(doctor.id)">
+      تأیید پزشک
+    </button>
+  </div>
+</div>
 <div class="panel"><div class="toolbar"><h2>فهرست</h2><button class="secondary" (click)="load()">به‌روزرسانی</button></div>
+<div *ngIf="kind === 'tasks'" class="toolbar">
+  <select name="taskStatusFilter" [(ngModel)]="taskStatusFilter" (ngModelChange)="saveTaskFilters()">
+    <option value="all">همه وضعیت‌ها</option>
+    <option value="pending">در انتظار</option>
+    <option value="in_progress">در حال انجام</option>
+    <option value="completed">تکمیل‌شده</option>
+    <option value="rejected">ردشده</option>
+  </select>
+
+  <select name="taskPriorityFilter" [(ngModel)]="taskPriorityFilter" (ngModelChange)="saveTaskFilters()">
+    <option value="all">همه اولویت‌ها</option>
+    <option value="low">کم</option>
+    <option value="normal">عادی</option>
+    <option value="high">زیاد</option>
+    <option value="urgent">فوری</option>
+  </select>
+</div>
 <input
   *ngIf="kind === 'patient'"
   type="text"
@@ -49,7 +118,7 @@ import { ModalComponent } from '../shared/components/modal/modal.component';
 />
 <p *ngIf="!filteredItems.length">
   {{ searchTerm ? 'موردی با این مشخصات پیدا نشد.' : 'موردی برای نمایش وجود ندارد.' }}
-</p><div class="table-wrap"><table *ngIf="filteredItems.length"><thead><tr><th *ngFor="let key of columns">{{labels[key]||key}}</th><th *ngIf="kind==='appointment'||kind==='doctor'||kind==='patient'||kind==='service'">عملیات</th></tr></thead>
+</p><div class="table-wrap"><table *ngIf="filteredItems.length"><thead><tr><th *ngFor="let key of columns">{{labels[key]||key}}</th><th *ngIf="kind==='appointment'||kind==='doctor'||kind==='patient'||kind==='service'||kind==='tasks'||kind==='conversation'">عملیات</th></tr></thead>
 <tbody><tr *ngFor="let item of filteredItems"><td *ngFor="let key of columns">
   <ng-container *ngIf="key === 'status'; else normalValue">
     <app-badge
@@ -85,7 +154,88 @@ import { ModalComponent } from '../shared/components/modal/modal.component';
 </td>
 <td *ngIf="kind==='service'">
   <button type="button" class="edit-btn" (click)="startEditService(item)">ویرایش</button>
-</td><td *ngIf="kind==='conversation'"><button class="secondary" (click)="handoff(item.id)" *ngIf="!item.assigned_to_human">ارجاع به اپراتور</button></td></tr></tbody></table></div></div>
+</td><td *ngIf="kind==='tasks'">
+  <select
+    [ngModel]="item.status"
+    (ngModelChange)="updateTaskStatus(item, $event)">
+    <option value="pending">در انتظار</option>
+    <option value="in_progress">در حال انجام</option>
+    <option value="completed">تکمیل‌شده</option>
+    <option value="rejected">ردشده</option>
+  </select>
+</td>
+<td *ngIf="kind==='conversation'">
+  <button
+    type="button"
+    class="edit-btn"
+    (click)="openConversation(item)">
+    مشاهده مکالمه
+  </button>
+
+  <button
+    type="button"
+    class="secondary"
+    (click)="handoff(item.id)"
+    *ngIf="!item.assigned_to_human">
+    ارجاع به اپراتور
+  </button>
+</td></tr></tbody></table></div></div>
+<app-modal
+  title="گفت‌وگو با مخاطب"
+  [isOpen]="conversationOpen"
+  (closed)="closeConversation()">
+
+  <div class="conversation-box">
+
+    <div class="conversation-info" *ngIf="selectedConversation">
+      <span>کانال: {{ selectedConversation.channel }}</span>
+      <span>وضعیت: {{ format(selectedConversation.status) }}</span>
+    </div>
+
+    <div class="messages-area">
+
+      <p *ngIf="messagesLoading">در حال دریافت پیام‌ها...</p>
+
+      <p *ngIf="!messagesLoading && messages.length === 0">
+        هنوز پیامی برای این مکالمه ثبت نشده است.
+      </p>
+
+      <div
+        *ngFor="let message of messages"
+        class="message-bubble"
+        [class.outgoing]="message.direction === 'outbound'">
+
+        <span class="message-sender">
+          {{ message.direction === 'outbound' ? 'اپراتور' : 'مخاطب' }}
+        </span>
+
+        <p>{{ message.content }}</p>
+
+        <small>{{ message.created_at | date:'yyyy/MM/dd HH:mm' }}</small>
+
+      </div>
+
+    </div>
+
+    <div class="send-message-area">
+      <textarea
+        [(ngModel)]="newMessage"
+        placeholder="پیام خود را بنویسید..."
+        rows="3">
+      </textarea>
+
+      <button
+        type="button"
+        class="primary"
+        [disabled]="sendingMessage || !newMessage.trim()"
+        (click)="sendMessage()">
+        {{ sendingMessage ? 'در حال ارسال...' : 'ارسال پیام' }}
+      </button>
+    </div>
+
+  </div>
+
+</app-modal>
 <app-alert
   *ngIf="error"
   type="error"
@@ -239,6 +389,220 @@ styles:[`
   margin: 18px 0;
   box-shadow: 0 3px 12px rgba(115, 155, 196, 0.06);
 }
+.conversation-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.conversation-info {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  background: #EAF2FA;
+  border-radius: 12px;
+  color: #739BC4;
+}
+
+.messages-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 350px;
+  overflow-y: auto;
+  padding: 16px;
+  background: #FFF7FA;
+  border: 1px solid #F8E8EE;
+  border-radius: 12px;
+  min-height: 180px;
+}
+
+.message-bubble {
+  align-self: flex-start;
+  max-width: 80%;
+  background: white;
+  border: 1px solid #F8E8EE;
+  border-radius: 14px 14px 14px 4px;
+  padding: 12px 16px;
+  color: #45566D;
+  overflow-wrap: anywhere;
+}
+
+.message-bubble.outgoing {
+  align-self: flex-end;
+  background: #DCE7F2;
+  border-color: #A9C5E0;
+  border-radius: 14px 14px 4px 14px;
+}
+
+.message-bubble p {
+  margin: 8px 0;
+  line-height: 1.8;
+}
+
+.message-sender {
+  color: #C65F7B;
+  font-weight: bold;
+  font-size: 13px;
+}
+
+.message-bubble small {
+  color: #739BC4;
+  font-size: 11px;
+}
+
+.send-message-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.send-message-area textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid #DCE7F2;
+  border-radius: 12px;
+  padding: 12px;
+  font-family: inherit;
+  line-height: 1.8;
+}
+
+.send-message-area button {
+  align-self: flex-start;
+}
+
+@media (max-width: 600px) {
+  .message-bubble {
+    max-width: 95%;
+  }
+
+  .conversation-info {
+    flex-direction: column;
+  }
+
+  .send-message-area button {
+    width: 100%;
+  }
+}
+.approval-panel {
+  background: #FFF7FA;
+  border: 1px solid #F8E8EE;
+  border-radius: 16px;
+  padding: 24px;
+  margin: 24px 0;
+}
+
+.approval-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.approval-header h2 {
+  color: #739BC4;
+  margin: 0 0 12px;
+}
+
+.approval-header p {
+  color: #667085;
+  margin: 0;
+  line-height: 1.8;
+}
+
+.approval-count {
+  background: #DCE7F2;
+  color: #739BC4;
+  border-radius: 14px;
+  padding: 16px 24px;
+  min-width: 130px;
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+  line-height: 1.8;
+}
+
+.approval-count span {
+  display: block;
+  font-size: 13px;
+  font-weight: normal;
+}
+
+.approval-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  background: white;
+  border: 1px solid #F8E8EE;
+  border-radius: 14px;
+  padding: 20px;
+  margin-top: 14px;
+}
+
+.approval-card strong {
+  display: block;
+  color: #C65F7B;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.approval-card span {
+  display: block;
+  color: #739BC4;
+  font-size: 14px;
+}
+
+.empty-approvals {
+  color: #739BC4;
+  text-align: center;
+  padding: 24px;
+  line-height: 2;
+}
+
+@media (max-width: 600px) {
+  .approval-header,
+  .approval-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .approval-count {
+    width: auto;
+  }
+}
+  .task-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.stat-card {
+  background: #FFF7FA;
+  border: 1px solid #F8E8EE;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #739BC4;
+}
+
+.stat-card strong {
+  font-size: 26px;
+  color: #C65F7B;
+}
+
+@media (max-width: 700px) {
+  .task-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 form {
   display: flex;
@@ -325,6 +689,8 @@ tbody tr:hover {
 export class DataPageComponent implements OnInit{
  title='';endpoint='';kind='';items:any[]=[];form:any={duration_minutes:30,price:0};error='';
  searchTerm = '';
+taskStatusFilter = 'all';
+taskPriorityFilter = 'all';
  modalOpen = false;
 selectedAppointment: any = null;
 newStartAt = '';
@@ -354,21 +720,82 @@ serviceEditForm: any = {
 };
 
 serviceEditOpen = false;
+conversationOpen = false;
+selectedConversation: any = null;
+messages: any[] = [];
+newMessage = '';
+messagesLoading = false;
+sendingMessage = false;
  columns:string[]=[];labels:any={full_name:'نام',specialty:'تخصص',name:'عنوان',duration_minutes:'مدت (دقیقه)',price:'قیمت',phone:'تلفن',email:'ایمیل',start_at:'زمان شروع',end_at:'زمان پایان',status:'وضعیت',notes:'یادداشت',channel:'کانال',assigned_to_human:'ارجاع به اپراتور',weekday:'روز هفته',start_time:'شروع',end_time:'پایان',slot_minutes:'فاصله نوبت',provider:'ارائه‌دهنده',is_active:'فعال'};
+ get pendingDoctors(): any[] {
+  if (this.kind !== 'doctor') {
+    return [];
+  }
+
+  return this.items.filter(doctor => !doctor.is_active);
+}
+ get taskStats() {
+  return {
+    all: this.items.length,
+    pending: this.items.filter(item => item.status === 'pending').length,
+    inProgress: this.items.filter(item => item.status === 'in_progress').length,
+    completed: this.items.filter(item => item.status === 'completed').length
+  };
+}
  get filteredItems(): any[] {
+  let result = this.items;
+
+  if (this.kind === 'tasks') {
+    if (this.taskStatusFilter !== 'all') {
+      result = result.filter(item => item.status === this.taskStatusFilter);
+    }
+
+    if (this.taskPriorityFilter !== 'all') {
+      result = result.filter(item => item.priority === this.taskPriorityFilter);
+    }
+
+return [...result].sort((a, b) => {
+  const priorityOrder: any = {
+    urgent: 1,
+    high: 2,
+    normal: 3,
+    low: 4
+  };
+
+  return (priorityOrder[a.priority] ?? 5) -
+         (priorityOrder[b.priority] ?? 5);
+});  }
+
   const q = this.searchTerm.trim().toLowerCase();
+  if (!q) return result;
 
-  if (!q) return this.items;
-
-  return this.items.filter(item =>
+  return result.filter(item =>
     [item.full_name, item.phone, item.email]
       .some(value => String(value ?? '').toLowerCase().includes(q))
   );
 }
  constructor(private route:ActivatedRoute,private api:ApiService,private router:Router){}
- ngOnInit(){const d=this.route.snapshot.data;this.title=d['title'];this.endpoint=d['endpoint'];this.kind=d['kind'];this.columns=({doctor:['full_name','specialty','is_active'],service:['name','duration_minutes','price'],patient:['full_name','phone','email'],appointment:['start_at','end_at','status','notes'],conversation:['channel','status','assigned_to_human'],hours:['doctor_id','weekday','start_time','end_time','slot_minutes'],integrations:['provider','is_active'],tasks:['title','status','priority','description'],audit:['action','entity_type','entity_id','created_at'],notifications:['channel','recipient','status','error']} as any)[this.kind]||[];this.form={duration_minutes:30,price:0,slot_minutes:30,weekday:0,is_active:false};this.load();}
+ ngOnInit(){const d=this.route.snapshot.data;this.title=d['title'];this.endpoint=d['endpoint'];this.kind=d['kind'];this.columns=({doctor:['full_name','specialty','is_active'],service:['name','duration_minutes','price'],patient:['full_name','phone','email'],appointment:['start_at','end_at','status','notes'],conversation:['channel','status','assigned_to_human'],hours:['doctor_id','weekday','start_time','end_time','slot_minutes'],integrations:['provider','is_active'],tasks:['title','status','priority','description'],audit:['action','entity_type','entity_id','created_at'],notifications:['channel','recipient','status','error']} as any)[this.kind]||[];this.form={duration_minutes:30,price:0,slot_minutes:30,weekday:0,is_active:false};this.restoreTaskFilters();this.load();}
+ saveTaskFilters() {
+  localStorage.setItem('taskStatusFilter', this.taskStatusFilter);
+  localStorage.setItem('taskPriorityFilter', this.taskPriorityFilter);
+}
+
+restoreTaskFilters() {
+  const status = localStorage.getItem('taskStatusFilter');
+  const priority = localStorage.getItem('taskPriorityFilter');
+
+  if (['all', 'pending', 'in_progress', 'completed', 'rejected'].includes(status || '')) {
+    this.taskStatusFilter = status!;
+  }
+
+  if (['all', 'low', 'normal', 'high', 'urgent'].includes(priority || '')) {
+    this.taskPriorityFilter = priority!;
+  }
+}
+
  load(){this.api.get<any[]>(this.endpoint).subscribe({next:x=>this.items=x,error:()=>this.error='بارگذاری اطلاعات ناموفق بود.'});}
- create(){this.error='';const payload={...this.form};if(this.kind==='appointment'&&payload.start_at)payload.start_at=new Date(payload.start_at).toISOString();this.api.post(this.endpoint,payload).subscribe({next:()=>{this.form={duration_minutes:30,price:0,slot_minutes:30,weekday:0,is_active:false};this.load();},error:e=>this.error=e.error?.detail||'ثبت اطلاعات ناموفق بود.'
+ create(){this.error='';const payload={...this.form};if(this.kind==='appointment'&&payload.start_at)payload.start_at=new Date(payload.start_at).toISOString();this.api.post(this.endpoint,payload).subscribe({next:()=>{this.form={duration_minutes:30,price:0,slot_minutes:30,weekday:0,is_active:false};this.restoreTaskFilters();this.load();},error:e=>this.error=e.error?.detail||'ثبت اطلاعات ناموفق بود.'
 });}
  cancel(id:string){if(confirm('از لغو این نوبت مطمئن هستید؟'))this.api.patch(`/appointments/${id}/cancel`).subscribe(()=>this.load());}
 reschedule(item: any) {
@@ -403,8 +830,75 @@ saveReschedule() {
   });
 }
 
+updateTaskStatus(item: any, status: string) {
+  this.error = '';
+  this.api.patch(`/tasks/${item.id}`, { status }).subscribe({
+    next: () => this.load(),
+    error: (err) => {
+      this.error = err?.error?.detail || 'تغییر وضعیت وظیفه ناموفق بود.';
+    }
+  });
+}
+
 approve(id:string){this.api.post(`/doctors/${id}/approve`,{}).subscribe({next:()=>this.load(),error:e=>this.error=e.error?.detail||'تأیید ناموفق بود.'});}
- handoff(id:string){this.api.post(`/conversations/${id}/handoff`,{}).subscribe(()=>this.load());}
+ openConversation(item: any) {
+  this.selectedConversation = item;
+  this.conversationOpen = true;
+  this.messages = [];
+  this.loadMessages();
+}
+
+closeConversation() {
+  this.conversationOpen = false;
+  this.selectedConversation = null;
+  this.messages = [];
+  this.newMessage = '';
+}
+
+loadMessages() {
+  if (!this.selectedConversation) return;
+
+  this.messagesLoading = true;
+
+  this.api.get<any[]>(
+    `/conversations/${this.selectedConversation.id}/messages`
+  ).subscribe({
+    next: (data) => {
+      this.messages = data;
+      this.messagesLoading = false;
+    },
+    error: (err) => {
+      this.error = err?.error?.detail || 'بارگذاری پیام‌ها ناموفق بود.';
+      this.messagesLoading = false;
+    }
+  });
+}
+
+sendMessage() {
+  const content = this.newMessage.trim();
+
+  if (!content || !this.selectedConversation || this.sendingMessage) {
+    return;
+  }
+
+  this.sendingMessage = true;
+
+  this.api.post(
+    `/conversations/${this.selectedConversation.id}/messages`,
+    { content }
+  ).subscribe({
+    next: () => {
+      this.newMessage = '';
+      this.sendingMessage = false;
+      this.loadMessages();
+    },
+    error: (err) => {
+      this.error = err?.error?.detail || 'ارسال پیام ناموفق بود.';
+      this.sendingMessage = false;
+    }
+  });
+}
+handoff(id:string){this.api.post(`/conversations/${id}/handoff`,{}).subscribe(()=>this.load());}
  format(v:any){if(typeof v==='boolean')return v?'بله':'خیر';return v??'—';}
  openPatientProfile(item: any) {
   this.router.navigate(['/patients', item.id]);
@@ -513,12 +1007,3 @@ cancelServiceEdit() {
   this.editingService = null;
 }
 }
-
-
-
-
-
-
-
-
-

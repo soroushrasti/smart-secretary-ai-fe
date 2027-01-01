@@ -13,7 +13,7 @@ import { RegisterComponent } from './pages/register.component';
 import { PortalComponent } from './pages/portal.component';
 import { ChatComponent } from './pages/chat.component';
 import { authGuard, loggedInGuard } from './core/auth.guard';
-
+import { WorkflowsComponent } from './pages/workflows.component';
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'forgot-password', component: ForgotPasswordComponent },
@@ -34,6 +34,7 @@ export const routes: Routes = [
   { path: 'tasks', component: DataPageComponent, data: { title: 'وظایف اپراتور', endpoint: '/tasks', kind: 'tasks' }, canActivate: [authGuard] },
   { path: 'audit', component: DataPageComponent, data: { title: 'گزارش رویدادها', endpoint: '/audit-logs', kind: 'audit' }, canActivate: [authGuard] },
   { path: 'notifications', component: DataPageComponent, data: { title: 'اعلان‌ها', endpoint: '/notifications', kind: 'notifications' }, canActivate: [authGuard] },
+  { path: 'workflows', component: WorkflowsComponent, canActivate: [authGuard] },
   { path: '**', redirectTo: '' }
 ];
 
