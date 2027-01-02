@@ -110,10 +110,59 @@ import { ApiService } from '../core/api.service';
         </div>
       </section>
 
-      <p class="note">
-        این صفحه وضعیت عملیاتی وظایف و گفتگوها را نمایش می‌دهد؛
-        تاریخچه اجرای مستقیم Temporal در این نسخه ارائه نمی‌شود.
-      </p>
+            <section class="panel">
+        <div class="section-header">
+          <div>
+            <h2>تاریخچه اجرای Temporal</h2>
+            <p>نمایش اجرای واقعی گردش‌کارهای سیستم</p>
+          </div>
+          <strong>{{ temporalWorkflows.length }} اجرا</strong>
+        </div>
+
+        <p *ngIf="temporalLoading">در حال دریافت تاریخچه اجراها...</p>
+
+        <p class="error" *ngIf="!temporalLoading && temporalError">
+          {{ temporalError }}
+        </p>
+
+        <p *ngIf="!temporalLoading && !temporalError && temporalWorkflows.length === 0">
+          هنوز اجرای ثبت‌شده‌ای برای این کلینیک وجود ندارد.
+        </p>
+
+        <div class="table-wrap" *ngIf="!temporalLoading && temporalWorkflows.length">
+          <table>
+            <thead>
+              <tr>
+                <th>نوع گردش‌کار</th>
+                <th>شناسه مرتبط</th>
+                <th>وضعیت اجرا</th>
+                <th>زمان شروع</th>
+                <th>زمان پایان</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let workflow of temporalWorkflows">
+                <td>{{ workflowTypeLabel(workflow.workflow_type) }}</td>
+                <td>{{ workflow.related_id }}</td>
+                <td>
+                  <span class="status"
+                    [class.progress]="workflow.status === 'RUNNING'"
+                    [class.completed]="workflow.status === 'COMPLETED'"
+                    [class.rejected]="workflow.status === 'FAILED' || workflow.status === 'TIMED_OUT'">
+                    {{ temporalStatusLabel(workflow.status) }}
+                  </span>
+                </td>
+                <td>{{ workflow.start_time | date:'yyyy/MM/dd HH:mm:ss' }}</td>
+                <td>
+                  {{ workflow.close_time
+                    ? (workflow.close_time | date:'yyyy/MM/dd HH:mm:ss')
+                    : '—' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
     </div>
   `,
@@ -307,8 +356,13 @@ import { ApiService } from '../core/api.service';
 export class WorkflowsComponent implements OnInit {
   tasks: any[] = [];
   conversations: any[] = [];
+  temporalWorkflows: any[] = [];
+
   loading = true;
+  temporalLoading = true;
+
   error = '';
+  temporalError = '';
 
   constructor(private api: ApiService) {}
 
@@ -317,29 +371,42 @@ export class WorkflowsComponent implements OnInit {
   }
 
   loadData(): void {
-    this.loading = true;
-    this.error = '';
+  this.loading = true;
+  this.temporalLoading = true;
+  this.error = '';
+  this.temporalError = '';
 
-    this.api.get<any[]>('/tasks').subscribe({
-      next: data => {
-        this.tasks = data || [];
-        this.loading = false;
-      },
-      error: () => {
-        this.error = 'دریافت وظایف با خطا مواجه شد.';
-        this.loading = false;
-      }
-    });
+  this.api.get<any[]>('/tasks').subscribe({
+    next: data => {
+      this.tasks = data || [];
+      this.loading = false;
+    },
+    error: () => {
+      this.error = 'دریافت وظایف با خطا مواجه شد.';
+      this.loading = false;
+    }
+  });
 
-    this.api.get<any[]>('/conversations').subscribe({
-      next: data => {
-        this.conversations = data || [];
-      },
-      error: () => {
-        this.error = 'دریافت گفتگوها با خطا مواجه شد.';
-      }
-    });
-  }
+  this.api.get<any[]>('/conversations').subscribe({
+    next: data => {
+      this.conversations = data || [];
+    },
+    error: () => {
+      this.error = 'دریافت گفتگوها با خطا مواجه شد.';
+    }
+  });
+
+  this.api.get<{ items: any[]; total: number }>('/workflows').subscribe({
+    next: response => {
+      this.temporalWorkflows = response?.items || [];
+      this.temporalLoading = false;
+    },
+    error: () => {
+      this.temporalError = 'دریافت تاریخچه گردش‌کارهای Temporal با خطا مواجه شد.';
+      this.temporalLoading = false;
+    }
+  });
+}
 
   get pendingCount(): number {
     return this.tasks.filter(t => t.status === 'pending').length;
@@ -380,4 +447,26 @@ export class WorkflowsComponent implements OnInit {
     };
     return labels[priority] || priority || 'عادی';
   }
+  workflowTypeLabel(type: string): string {
+  const labels: Record<string, string> = {
+    AppointmentReminderWorkflow: 'یادآوری نوبت',
+    AgentTurnWorkflow: 'پردازش گفتگوی هوشمند'
+  };
+
+  return labels[type] || type || 'نامشخص';
+}
+
+temporalStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    RUNNING: 'در حال اجرا',
+    COMPLETED: 'تکمیل‌شده',
+    FAILED: 'ناموفق',
+    CANCELED: 'لغوشده',
+    TERMINATED: 'متوقف‌شده',
+    CONTINUED_AS_NEW: 'ادامه‌یافته',
+    TIMED_OUT: 'پایان زمان'
+  };
+
+  return labels[status] || status || 'نامشخص';
+}
 }
